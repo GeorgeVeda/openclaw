@@ -138,17 +138,22 @@ async function executeTask(task, taskId) {
     };
   }
 
-  const cmd = payload.command;
+  const cmd = payload.command || task.command;
+  const rawCmd = (cmd || "").trim();
+  const normalizedCmd = rawCmd.replace(/^\s*(BUILD|RUNNER_PROOF|CMD)\s*:\s*/i, "").trim();
+
   if (!cmd || typeof cmd !== "string") {
     return {
       status: "failed",
       result: {
-        branch,
+        branch: branchFromStdout || branch,
         compare_url,
         commit_url,
         actor: ACTOR,
         kind,
         mode: "local-command",
+        _debug_cmd_raw: rawCmd.slice(0, 200),
+        _debug_cmd_norm: normalizedCmd.slice(0, 200),
         task_id: taskId,
         error: "ENABLE_LOCAL_COMMANDS=1 but payload.command missing",
         started_at: startedAt,
@@ -161,18 +166,34 @@ async function executeTask(task, taskId) {
   const maxBuffer = 1024 * 1024;
 
   return new Promise((resolve) => {
-    exec(cmd, { timeout: 10 * 60 * 1000, maxBuffer }, (err, stdout, stderr) => {
+    exec(normalizedCmd, { timeout: 10 * 60 * 1000, maxBuffer }, (err, stdout, stderr) => {
       const finishedAt = new Date().toISOString();
+      const branchFromStdout = (() => {
+        const out = String(stdout || "");
+        // Example: "branch 'oc-proof-YYYYMMDD-HHMMSS' set up to track ..."
+        const m1 = out.match(/branch\s+'([^']+)'\s+set up to track/i);
+        if (m1 && m1[1]) {
+          return m1[1].trim();
+        }
+        // Example: "[oc-proof-YYYYMMDD-HHMMSS a07d588] ..."
+        const m2 = out.match(/^\[([^\s\]]+)\s+[0-9a-f]{6,}\]/m);
+        if (m2 && m2[1]) {
+          return m2[1].trim();
+        }
+        return "";
+      })();
       if (err) {
         resolve({
           status: "failed",
           result: {
-            branch,
+            branch: branchFromStdout || branch,
             compare_url,
             commit_url,
             actor: ACTOR,
             kind,
             mode: "local-command",
+            _debug_cmd_raw: rawCmd.slice(0, 200),
+            _debug_cmd_norm: normalizedCmd.slice(0, 200),
             task_id: taskId,
             command: "[redacted]",
             code: err.code ?? null,
@@ -187,7 +208,7 @@ async function executeTask(task, taskId) {
       resolve({
         status: "succeeded",
         result: {
-          branch,
+          branch: branchFromStdout || branch,
           compare_url,
           commit_url,
           actor: ACTOR,
