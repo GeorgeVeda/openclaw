@@ -1,4 +1,9 @@
 import fs from "node:fs/promises";
+import type {
+  CommandHandler,
+  CommandHandlerResult,
+  HandleCommandsParams,
+} from "./commands-types.js";
 import { resetAcpSessionInPlace } from "../../acp/persistent-bindings.js";
 import { logVerbose } from "../../globals.js";
 import { createInternalHookEvent, triggerInternalHook } from "../../hooks/internal-hooks.js";
@@ -17,6 +22,7 @@ import {
   handleCommandsListCommand,
   handleContextCommand,
   handleExportSessionCommand,
+  handleGovernanceCommand,
   handleHelpCommand,
   handleStatusCommand,
   handleWhoamiCommand,
@@ -34,11 +40,6 @@ import {
 } from "./commands-session.js";
 import { handleSubagentsCommand } from "./commands-subagents.js";
 import { handleTtsCommands } from "./commands-tts.js";
-import type {
-  CommandHandler,
-  CommandHandlerResult,
-  HandleCommandsParams,
-} from "./commands-types.js";
 import { routeReply } from "./route-reply.js";
 
 let HANDLERS: CommandHandler[] | null = null;
@@ -186,6 +187,7 @@ export async function handleCommands(params: HandleCommandsParams): Promise<Comm
       handleAllowlistCommand,
       handleApproveCommand,
       handleContextCommand,
+      handleGovernanceCommand,
       handleExportSessionCommand,
       handleWhoamiCommand,
       handleSubagentsCommand,

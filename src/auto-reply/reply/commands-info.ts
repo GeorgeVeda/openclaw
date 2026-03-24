@@ -1,3 +1,4 @@
+import type { CommandHandler } from "./commands-types.js";
 import { logVerbose } from "../../globals.js";
 import { listSkillCommandsForAgents } from "../skill-commands.js";
 import {
@@ -8,7 +9,39 @@ import {
 import { buildContextReply } from "./commands-context-report.js";
 import { buildExportSessionReply } from "./commands-export-session.js";
 import { buildStatusReply } from "./commands-status.js";
-import type { CommandHandler } from "./commands-types.js";
+
+function buildGovernanceReplyText() {
+  return [
+    "🛡 Governance",
+    "",
+    "This system is designed to reduce operator error.",
+    "",
+    "Core rules:",
+    "- If something is not clearly allowed, do not execute it.",
+    "- Never post tokens or secrets into chat.",
+    "- Never retry blindly after an error.",
+    "- task_events and stored task state are the source of truth.",
+    "",
+    "Delegation model:",
+    "- A = UI only, no logic change",
+    "- B = technical or behavior-relevant change",
+    "- C = high business/security/operational risk",
+    "- D = blocked / forbidden",
+    "",
+    "Approval protection:",
+    "- B and C tasks must be explained in plain language.",
+    "- Risk, urgency, and rollback must be visible.",
+    "- Risky approvals require a second confirmation.",
+    "- If the operator does not understand the change, the explanation must be simplified.",
+    "",
+    "Operator reminders:",
+    "- Stop first, inspect state, then continue.",
+    "- Do not rely on UI alone for critical decisions.",
+    "- George is the decision-maker, not the technical safety layer.",
+    "",
+    "Use HQ Settings for the current in-product governance reference.",
+  ].join("\n");
+}
 
 export const handleHelpCommand: CommandHandler = async (params, allowTextCommands) => {
   if (!allowTextCommands) {
@@ -168,6 +201,26 @@ export const handleContextCommand: CommandHandler = async (params, allowTextComm
     return { shouldContinue: false };
   }
   return { shouldContinue: false, reply: await buildContextReply(params) };
+};
+
+export const handleGovernanceCommand: CommandHandler = async (params, allowTextCommands) => {
+  if (!allowTextCommands) {
+    return null;
+  }
+  const normalized = params.command.commandBodyNormalized;
+  if (normalized !== "/governance" && !normalized.startsWith("/governance ")) {
+    return null;
+  }
+  if (!params.command.isAuthorizedSender) {
+    logVerbose(
+      `Ignoring /governance from unauthorized sender: ${params.command.senderId || "<unknown>"}`,
+    );
+    return { shouldContinue: false };
+  }
+  return {
+    shouldContinue: false,
+    reply: { text: buildGovernanceReplyText() },
+  };
 };
 
 export const handleExportSessionCommand: CommandHandler = async (params, allowTextCommands) => {

@@ -1,11 +1,11 @@
-import { listChannelDocks } from "../channels/dock.js";
-import { getActivePluginRegistry } from "../plugins/runtime.js";
-import { COMMAND_ARG_FORMATTERS } from "./commands-args.js";
 import type {
   ChatCommandDefinition,
   CommandCategory,
   CommandScope,
 } from "./commands-registry.types.js";
+import { listChannelDocks } from "../channels/dock.js";
+import { getActivePluginRegistry } from "../plugins/runtime.js";
+import { COMMAND_ARG_FORMATTERS } from "./commands-args.js";
 import { listThinkingLevels } from "./thinking.js";
 
 type DefineChatCommandInput = {
@@ -193,6 +193,14 @@ function buildChatCommands(): ChatCommandDefinition[] {
       nativeName: "context",
       description: "Explain how context is built and used.",
       textAlias: "/context",
+      acceptsArgs: true,
+      category: "status",
+    }),
+    defineChatCommand({
+      key: "governance",
+      nativeName: "governance",
+      description: "Show governance rules and operator safety guidance.",
+      textAlias: "/governance",
       acceptsArgs: true,
       category: "status",
     }),
